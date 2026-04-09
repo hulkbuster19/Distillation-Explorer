@@ -1,0 +1,42 @@
+{
+  "Teacher DenseNet121": {
+    "image_url": "/static/figures/Teacher_DenseNet121_reliability.png",
+    "caption": "Teacher DenseNet121 reliability diagram"
+  },
+  "Student Baseline": {
+    "image_url": "/static/figures/Student_Baseline_reliability.png",
+    "caption": "Student Baseline reliability diagram"
+  },
+  "Student Distilled": {
+    "image_url": "/static/figures/Student_Distilled_reliability.png",
+    "caption": "Student Distilled reliability diagram"
+  },
+  "Student Baseline + Temp Scaling": {
+    "image_url": "/static/figures/Student_Baseline_+_Temp_Scaling_reliability.png",
+    "caption": "Student Baseline + Temp Scaling reliability diagram"
+  },
+  "Student Distilled + Temp Scaling": {
+    "image_url": "/static/figures/Student_Distilled_+_Temp_Scaling_reliability.png",
+    "caption": "Student Distilled + Temp Scaling reliability diagram"
+  },
+  "Student Baseline (Noisy)": {
+    "image_url": "/static/figures/Student_Baseline_(Noisy)_reliability.png",
+    "caption": "Student Baseline (Noisy) reliability diagram"
+  },
+  "Student Distilled (Noisy)": {
+    "image_url": "/static/figures/Student_Distilled_(Noisy)_reliability.png",
+    "caption": "Student Distilled (Noisy) reliability diagram"
+  },
+  "Ablation: Hard Only": {
+    "image_url": "/static/figures/Ablation_Hard_Only_reliability.png",
+    "caption": "Ablation: Hard Only reliability diagram"
+  },
+  "Ablation: Hard + Soft": {
+    "image_url": "/static/figures/Ablation_Hard_+_Soft_reliability.png",
+    "caption": "Ablation: Hard + Soft reliability diagram"
+  },
+  "Ablation: Hard + Soft + Features": {
+    "image_url": "/static/figures/Ablation_Hard_+_Soft_+_Features_reliability.png",
+    "caption": "Ablation: Hard + Soft + Features reliability diagram"
+  }
+}

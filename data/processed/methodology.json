@@ -1,0 +1,24 @@
+{
+  "pipeline_steps": [
+    "Train DenseNet121 teacher on chest X-ray classification.",
+    "Train baseline student CNN with supervised hard labels only.",
+    "Train distilled student with hard labels plus teacher soft targets.",
+    "Run calibration, noise robustness, and ablation comparisons.",
+    "Export experiment artifacts into dashboard JSON and static figures."
+  ],
+  "loss_formula": "L_total = (1 - alpha)L_hard + alpha L_soft + beta L_feature",
+  "notes": [
+    "Hard loss anchors the student to ground-truth labels.",
+    "Soft loss transfers class-distribution knowledge from the teacher.",
+    "Feature loss aligns student and teacher representations when enabled."
+  ],
+  "hyperparameters": {
+    "temperature": 4.0,
+    "alpha": 0.7,
+    "beta": 0.5,
+    "teacher_lr": 0.0001,
+    "student_lr": 0.001,
+    "weight_decay": 0.0001
+  },
+  "pipeline_figure_url": null
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Knowledge Distillation for Pneumonia Classification",
+  "teacher_model": "DenseNet121",
+  "student_model": "Custom CNN Student",
+  "distillation_method": "Hard-label supervision plus soft-target knowledge distillation",
+  "dataset": "C:\\Users\\Phillip\\OneDrive\\CMM\\distillation_explorer\\data\\raw\\chest_xray",
+  "goal": "Improve lightweight student performance while preserving faster inference than the teacher.",
+  "key_finding": "The explorer compares teacher, baseline, distilled, calibrated, noisy, and ablation variants using one shared experimental backbone.",
+  "temperature": 4.0,
+  "alpha": 0.7,
+  "beta": 0.5,
+  "teacher_epochs": 5,
+  "student_epochs": 5,
+  "image_size": 224,
+  "batch_size": 16,
+  "noise_std": 0.05,
+  "noise_prob": 0.5,
+  "use_feature_distill": true
+}

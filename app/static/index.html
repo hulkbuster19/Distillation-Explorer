@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Distillation Research Dashboard</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+      background: #f7f7f9;
+      color: #222;
+    }
+
+    h1, h2, h3 {
+      margin-bottom: 10px;
+    }
+
+    .page-title {
+      margin-bottom: 20px;
+    }
+
+    .section {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fafafa;
+    }
+
+    .figure-img {
+      width: 100%;
+      max-height: 350px;
+      object-fit: contain;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: white;
+    }
+
+    .example-img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: white;
+      margin-bottom: 10px;
+    }
+
+    #metrics-chart,
+    #training-chart {
+      width: 100%;
+      height: 420px;
+    }
+
+    code {
+      background: #f1f1f1;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    ul {
+      margin-top: 8px;
+      padding-left: 20px;
+    }
+
+    .metric-group {
+      margin-bottom: 16px;
+    }
+
+    .muted {
+      color: #666;
+    }
+
+    .filter-button {
+      margin-right: 8px;
+      margin-bottom: 8px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .filter-button.active {
+      background: #ddd;
+    }
+    
+    #disagreements .card {
+  background: #fffdf7;
+}
+
+    @media (max-width: 900px) {
+      .grid-3,
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1 class="page-title">Distillation Research Dashboard</h1>
+
+  <section id="overview" class="section"></section>
+  <section id="methodology" class="section"></section>
+
+  <section class="section">
+    <h2>Metrics Comparison</h2>
+    <div id="metrics-summary"></div>
+    <div id="metrics-chart"></div>
+  </section>
+
+  <section id="confusions" class="section"></section>
+
+  <section class="section">
+    <h2>Training History</h2>
+    <div id="training-chart"></div>
+  </section>
+
+  <section id="reliability" class="section"></section>
+  <section id="tradeoffs" class="section"></section>
+<section id="disagreements" class="section"></section>
+<section id="examples" class="section"></section>
+  <section id="examples" class="section"></section>
+
+  <script>
+    let allExamples = [];
+    let currentExampleFilter = 'all';
+
+    async function fetchJson(url) {
+      const res = await fetch(url);
+      if (!res.ok) {
+        throw new Error(`Failed to fetch ${url}: ${res.status}`);
+      }
+      return await res.json();
+    }
+
+    function formatMetric(value, digits = 3) {
+      return typeof value === 'number' ? value.toFixed(digits) : 'N/A';
+    }
+
+    function renderOverview(summary) {
+      document.getElementById('overview').innerHTML = `
+        <h2>Project Overview</h2>
+        <div class="card">
+          <p><strong>Title:</strong> ${summary.title ?? 'N/A'}</p>
+          <p><strong>Teacher Model:</strong> ${summary.teacher_model ?? 'N/A'}</p>
+          <p><strong>Student Model:</strong> ${summary.student_model ?? 'N/A'}</p>
+          <p><strong>Method:</strong> ${summary.distillation_method ?? 'N/A'}</p>
+          <p><strong>Dataset:</strong> ${summary.dataset ?? 'N/A'}</p>
+          <p><strong>Goal:</strong> ${summary.goal ?? 'N/A'}</p>
+          <p><strong>Key Finding:</strong> ${summary.key_finding ?? 'N/A'}</p>
+        </div>
+      `;
+    }
+
+    function renderMethodology(methodology) {
+      const steps = (methodology.pipeline_steps ?? []).map(step => `<li>${step}</li>`).join('');
+      const notes = (methodology.notes ?? []).map(note => `<li>${note}</li>`).join('');
+
+      document.getElementById('methodology').innerHTML = `
+        <h2>Methodology</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Pipeline</h3>
+            ${
+              methodology.pipeline_figure_url
+                ? `<img class="figure-img" src="${methodology.pipeline_figure_url}" alt="Pipeline figure" />`
+                : `<p class="muted">No pipeline figure provided.</p>`
+            }
+          </div>
+          <div class="card">
+            <h3>Loss Function</h3>
+            <p><code>${methodology.loss_formula ?? 'N/A'}</code></p>
+            <h3>Pipeline Steps</h3>
+            <ul>${steps}</ul>
+            <h3>Notes</h3>
+            <ul>${notes}</ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function flattenMetrics(metrics) {
+      const rows = [];
+      for (const groupName in metrics) {
+        for (const modelName in metrics[groupName]) {
+          rows.push({
+            group: groupName,
+            model: modelName,
+            ...metrics[groupName][modelName]
+          });
+        }
+      }
+      return rows;
+    }
+
+    function renderMetrics(metrics) {
+      const rows = flattenMetrics(metrics);
+
+      const summaryHtml = rows.map(row => `
+        <div class="card metric-group">
+          <h3>${row.model}</h3>
+          <p><strong>Group:</strong> ${row.group}</p>
+          <p>
+            <strong>Accuracy:</strong> ${formatMetric(row.accuracy)} |
+            <strong>F1:</strong> ${formatMetric(row.f1)} |
+            <strong>ECE:</strong> ${formatMetric(row.ece)}
+          </p>
+          <p>
+            <strong>ROC-AUC:</strong> ${formatMetric(row.roc_auc)} |
+            <strong>Specificity:</strong> ${formatMetric(row.specificity)} |
+            <strong>Sensitivity:</strong> ${formatMetric(row.sensitivity)}
+          </p>
+        </div>
+      `).join('');
+
+      document.getElementById('metrics-summary').innerHTML = `
+        <div class="grid-2">${summaryHtml}</div>
+      `;
+
+      const coreModels = rows.filter(r =>
+        r.model === 'Teacher DenseNet121' ||
+        r.model === 'Student Baseline' ||
+        r.model === 'Student Distilled'
+      );
+
+      if (!coreModels.length) {
+        document.getElementById('metrics-chart').innerHTML =
+          '<p class="muted">No core model metrics available.</p>';
+        return;
+      }
+
+      const metricNames = ['accuracy', 'precision', 'recall', 'f1'];
+
+      const traces = coreModels.map(row => ({
+        x: metricNames,
+        y: metricNames.map(metric => row[metric]),
+        type: 'bar',
+        name: row.model
+      }));
+
+      Plotly.newPlot('metrics-chart', traces, {
+        barmode: 'group',
+        title: 'Teacher vs Baseline Student vs Distilled Student',
+        yaxis: { title: 'Score', range: [0, 1] },
+        margin: { t: 60 }
+      });
+    }
+
+    function renderConfusions(confusions) {
+      const models = Object.keys(confusions || {});
+
+      if (!models.length) {
+        document.getElementById('confusions').innerHTML = `
+          <h2>Confusion Matrices</h2>
+          <p class="muted">No confusion matrices available.</p>
+        `;
+        return;
+      }
+
+      const html = models.map(model => `
+        <div class="card">
+          <h3>${model}</h3>
+          <img
+            class="figure-img"
+            src="${confusions[model].image_url}"
+            alt="${model} confusion matrix"
+          />
+          <p>${confusions[model].caption ?? ''}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('confusions').innerHTML = `
+        <h2>Confusion Matrices</h2>
+        <div class="grid-3">${html}</div>
+      `;
+    }
+
+    function renderTraining(history) {
+      const distilled =
+        history['Student Distilled'] ||
+        history['distillation_training'] ||
+        null;
+
+      if (!distilled) {
+        document.getElementById('training-chart').innerHTML =
+          '<p class="muted">No distilled training history available.</p>';
+        return;
+      }
+
+      const traces = [];
+
+      if (Array.isArray(distilled.train_total)) {
+        traces.push({
+          x: distilled.train_total.map((_, i) => i + 1),
+          y: distilled.train_total,
+          mode: 'lines+markers',
+          name: 'Train Total',
+          type: 'scatter'
+        });
+      }
+
+      if (Array.isArray(distilled.train_hard)) {
+        traces.push({
+          x: distilled.train_hard.map((_, i) => i + 1),
+          y: distilled.train_hard,
+          mode: 'lines+markers',
+          name: 'Train Hard',
+          type: 'scatter'
+        });
+      }
+
+      if (Array.isArray(distilled.train_soft)) {
+        traces.push({
+          x: distilled.train_soft.map((_, i) => i + 1),
+          y: distilled.train_soft,
+          mode: 'lines+markers',
+          name: 'Train Soft',
+          type: 'scatter'
+        });
+      }
+
+      if (Array.isArray(distilled.train_feat)) {
+        traces.push({
+          x: distilled.train_feat.map((_, i) => i + 1),
+          y: distilled.train_feat,
+          mode: 'lines+markers',
+          name: 'Train Feature',
+          type: 'scatter'
+        });
+      }
+
+      if (Array.isArray(distilled.val_loss)) {
+        traces.push({
+          x: distilled.val_loss.map((_, i) => i + 1),
+          y: distilled.val_loss,
+          mode: 'lines+markers',
+          name: 'Val Loss',
+          type: 'scatter'
+        });
+      }
+
+      if (!traces.length) {
+        document.getElementById('training-chart').innerHTML =
+          '<p class="muted">Training history exists, but no plottable arrays were found.</p>';
+        return;
+      }
+
+      Plotly.newPlot('training-chart', traces, {
+        title: 'Distilled Student Training History',
+        xaxis: { title: 'Epoch' },
+        yaxis: { title: 'Loss' },
+        margin: { t: 60 }
+      });
+    }
+
+    function renderReliabilityDiagrams(reliabilityData) {
+      const models = Object.keys(reliabilityData || {});
+
+      if (!models.length) {
+        document.getElementById('reliability').innerHTML = `
+          <h2>Reliability Diagrams</h2>
+          <p class="muted">No reliability diagrams available.</p>
+        `;
+        return;
+      }
+
+      const html = models.map(model => `
+        <div class="card">
+          <h3>${model}</h3>
+          <img
+            class="figure-img"
+            src="${reliabilityData[model].image_url}"
+            alt="${model} reliability diagram"
+          />
+          <p>${reliabilityData[model].caption ?? ''}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('reliability').innerHTML = `
+        <h2>Reliability Diagrams</h2>
+        <div class="grid-3">${html}</div>
+      `;
+    }
+
+    function renderTradeoffPlots(tradeoffData) {
+      const keys = Object.keys(tradeoffData || {});
+
+      if (!keys.length) {
+        document.getElementById('tradeoffs').innerHTML = `
+          <h2>Tradeoff Analysis</h2>
+          <p class="muted">No tradeoff plots available.</p>
+        `;
+        return;
+      }
+
+      const html = keys.map(key => `
+        <div class="card">
+          <h3>${tradeoffData[key].caption ?? key}</h3>
+          <img
+            class="figure-img"
+            src="${tradeoffData[key].image_url}"
+            alt="${tradeoffData[key].caption ?? key}"
+          />
+        </div>
+      `).join('');
+
+      document.getElementById('tradeoffs').innerHTML = `
+        <h2>Tradeoff Analysis</h2>
+        <div class="grid-2">${html}</div>
+      `;
+    }
+    
+    function renderDisagreements(examples) {
+  const disagreements = (examples || []).filter(ex =>
+    ex.baseline_prediction !== ex.distilled_prediction
+  );
+
+  if (!disagreements.length) {
+    document.getElementById('disagreements').innerHTML = `
+      <h2>Model Disagreement Explorer</h2>
+      <p class="muted">No baseline vs distilled disagreements found.</p>
+    `;
+    return;
+  }
+
+  const html = disagreements.map(ex => `
+    <div class="card">
+      <img class="example-img" src="${ex.image_url}" alt="Disagreement example ${ex.id}" />
+
+      <p><strong>Case Type:</strong> ${prettyCaseType(ex.case_type)}</p>
+      <p><strong>True Label:</strong> ${ex.true_label}</p>
+
+      <p>
+        <strong>Teacher:</strong>
+        ${ex.teacher_prediction}
+        ${typeof ex.teacher_confidence === 'number' ? `(${ex.teacher_confidence.toFixed(3)})` : ''}
+      </p>
+
+      <p>
+        <strong>Baseline:</strong>
+        ${ex.baseline_prediction}
+        ${typeof ex.baseline_confidence === 'number' ? `(${ex.baseline_confidence.toFixed(3)})` : ''}
+      </p>
+
+      <p>
+        <strong>Distilled:</strong>
+        ${ex.distilled_prediction}
+        ${typeof ex.distilled_confidence === 'number' ? `(${ex.distilled_confidence.toFixed(3)})` : ''}
+      </p>
+
+      <p><strong>Note:</strong> ${ex.note ?? 'No note available.'}</p>
+    </div>
+  `).join('');
+
+  document.getElementById('disagreements').innerHTML = `
+    <h2>Model Disagreement Explorer</h2>
+    <p class="muted">
+      These are cases where the baseline student and distilled student predicted different labels.
+    </p>
+    <div class="grid-2">${html}</div>
+  `;
+}
+
+    function prettyCaseType(caseType) {
+      const labels = {
+        all: 'All',
+        baseline_wrong_distilled_right: 'Baseline Wrong / Distilled Right',
+        baseline_right_distilled_wrong: 'Baseline Right / Distilled Wrong',
+        both_wrong: 'Both Wrong',
+        all_correct: 'All Correct',
+        mixed_disagreement: 'Mixed Disagreement'
+      };
+      return labels[caseType] ?? caseType;
+    }
+
+    function applyExampleFilter(filterValue) {
+      currentExampleFilter = filterValue;
+      renderExamples(allExamples);
+    }
+
+    function renderExamples(examples) {
+      allExamples = examples || [];
+
+      const caseCounts = {
+        baseline_wrong_distilled_right: allExamples.filter(ex => ex.case_type === 'baseline_wrong_distilled_right').length,
+        baseline_right_distilled_wrong: allExamples.filter(ex => ex.case_type === 'baseline_right_distilled_wrong').length,
+        both_wrong: allExamples.filter(ex => ex.case_type === 'both_wrong').length,
+        all_correct: allExamples.filter(ex => ex.case_type === 'all_correct').length,
+        mixed_disagreement: allExamples.filter(ex => ex.case_type === 'mixed_disagreement').length
+      };
+
+      const filteredExamples =
+        currentExampleFilter === 'all'
+          ? allExamples
+          : allExamples.filter(ex => ex.case_type === currentExampleFilter);
+
+      const filterValues = [
+        'all',
+        'baseline_wrong_distilled_right',
+        'baseline_right_distilled_wrong',
+        'both_wrong',
+        'all_correct'
+      ];
+
+      const buttons = filterValues.map(filterValue => {
+        const count =
+          filterValue === 'all'
+            ? allExamples.length
+            : allExamples.filter(ex => ex.case_type === filterValue).length;
+
+        return `
+          <button
+            class="filter-button ${currentExampleFilter === filterValue ? 'active' : ''}"
+            onclick="applyExampleFilter('${filterValue}')"
+          >
+            ${prettyCaseType(filterValue)} (${count})
+          </button>
+        `;
+      }).join('');
+
+      const insightHtml = `
+        <div class="grid-2" style="margin-bottom: 16px;">
+          <div class="card">
+            <h3>Distillation Helped</h3>
+            <p>
+              <strong>${caseCounts.baseline_wrong_distilled_right}</strong>
+              example(s) where the baseline student was wrong and the distilled student was right.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Distillation Hurt</h3>
+            <p>
+              <strong>${caseCounts.baseline_right_distilled_wrong}</strong>
+              example(s) where the baseline student was right and the distilled student was wrong.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Both Students Failed</h3>
+            <p>
+              <strong>${caseCounts.both_wrong}</strong>
+              difficult example(s) where both student models missed the true label.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Both Students Correct</h3>
+            <p>
+              <strong>${caseCounts.all_correct}</strong>
+              example(s) where both models handled the case correctly.
+            </p>
+          </div>
+        </div>
+      `;
+
+      const html = filteredExamples.length
+        ? filteredExamples.map(ex => `
+            <div class="card">
+              <img class="example-img" src="${ex.image_url}" alt="Example ${ex.id}" />
+              <p><strong>Case Type:</strong> ${prettyCaseType(ex.case_type)}</p>
+              <p><strong>True Label:</strong> ${ex.true_label}</p>
+              <p><strong>Teacher Prediction:</strong> ${ex.teacher_prediction}</p>
+              <p><strong>Baseline Prediction:</strong> ${ex.baseline_prediction}</p>
+              <p><strong>Distilled Prediction:</strong> ${ex.distilled_prediction}</p>
+              <p><strong>Note:</strong> ${ex.note}</p>
+            </div>
+          `).join('')
+        : `<p class="muted">No examples available for this filter.</p>`;
+
+      document.getElementById('examples').innerHTML = `
+        <h2>Sample Predictions</h2>
+        ${insightHtml}
+        <div style="margin-bottom: 12px;">
+          ${buttons}
+        </div>
+        <div class="grid-2">${html}</div>
+      `;
+    }
+
+    async function init() {
+      try {
+        const [
+          summary,
+          methodology,
+          metrics,
+          confusions,
+          training,
+          reliability,
+          tradeoffs
+        ] = await Promise.all([
+          fetchJson('/summary'),
+          fetchJson('/methodology'),
+          fetchJson('/metrics'),
+          fetchJson('/confusion-matrices'),
+          fetchJson('/training-history'),
+          fetchJson('/reliability-diagrams'),
+          fetchJson('/tradeoff-plots')
+        ]);
+
+        renderOverview(summary);
+        renderMethodology(methodology);
+        renderMetrics(metrics);
+        renderConfusions(confusions);
+        renderTraining(training);
+        renderReliabilityDiagrams(reliability);
+        renderTradeoffPlots(tradeoffs);
+
+            try {
+      const examples = await fetchJson('/sample-predictions');
+      renderDisagreements(examples);
+      renderExamples(examples);
+    } catch {
+      renderDisagreements([]);
+      renderExamples([]);
+    }
+      } catch (error) {
+        document.body.innerHTML = `
+          <h1>Distillation Research Dashboard</h1>
+          <div class="section">
+            <h2>Failed to load dashboard data</h2>
+            <p class="muted">${error.message}</p>
+          </div>
+        `;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

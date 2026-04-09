@@ -1,0 +1,20 @@
+{
+  "core_models": [
+    "Teacher DenseNet121",
+    "Student Baseline",
+    "Student Distilled"
+  ],
+  "calibration_models": [
+    "Student Baseline + Temp Scaling",
+    "Student Distilled + Temp Scaling"
+  ],
+  "robustness_models": [
+    "Student Baseline (Noisy)",
+    "Student Distilled (Noisy)"
+  ],
+  "ablation_models": [
+    "Ablation: Hard Only",
+    "Ablation: Hard + Soft",
+    "Ablation: Hard + Soft + Features"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "accuracy_vs_calibration": {
+    "image_url": "/static/figures/accuracy_vs_calibration.png",
+    "caption": "Accuracy Vs Calibration"
+  },
+  "params_vs_accuracy": {
+    "image_url": "/static/figures/params_vs_accuracy.png",
+    "caption": "Params Vs Accuracy"
+  },
+  "inference_vs_accuracy": {
+    "image_url": "/static/figures/inference_vs_accuracy.png",
+    "caption": "Inference Vs Accuracy"
+  }
+}

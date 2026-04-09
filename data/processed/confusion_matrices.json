@@ -1,0 +1,42 @@
+{
+  "Teacher DenseNet121": {
+    "image_url": "/static/figures/Teacher_DenseNet121_confusion_matrix.png",
+    "caption": "Teacher DenseNet121 confusion matrix"
+  },
+  "Student Baseline": {
+    "image_url": "/static/figures/Student_Baseline_confusion_matrix.png",
+    "caption": "Student Baseline confusion matrix"
+  },
+  "Student Distilled": {
+    "image_url": "/static/figures/Student_Distilled_confusion_matrix.png",
+    "caption": "Student Distilled confusion matrix"
+  },
+  "Student Baseline + Temp Scaling": {
+    "image_url": "/static/figures/Student_Baseline_+_Temp_Scaling_confusion_matrix.png",
+    "caption": "Student Baseline + Temp Scaling confusion matrix"
+  },
+  "Student Distilled + Temp Scaling": {
+    "image_url": "/static/figures/Student_Distilled_+_Temp_Scaling_confusion_matrix.png",
+    "caption": "Student Distilled + Temp Scaling confusion matrix"
+  },
+  "Student Baseline (Noisy)": {
+    "image_url": "/static/figures/Student_Baseline_(Noisy)_confusion_matrix.png",
+    "caption": "Student Baseline (Noisy) confusion matrix"
+  },
+  "Student Distilled (Noisy)": {
+    "image_url": "/static/figures/Student_Distilled_(Noisy)_confusion_matrix.png",
+    "caption": "Student Distilled (Noisy) confusion matrix"
+  },
+  "Ablation: Hard Only": {
+    "image_url": "/static/figures/Ablation_Hard_Only_confusion_matrix.png",
+    "caption": "Ablation: Hard Only confusion matrix"
+  },
+  "Ablation: Hard + Soft": {
+    "image_url": "/static/figures/Ablation_Hard_+_Soft_confusion_matrix.png",
+    "caption": "Ablation: Hard + Soft confusion matrix"
+  },
+  "Ablation: Hard + Soft + Features": {
+    "image_url": "/static/figures/Ablation_Hard_+_Soft_+_Features_confusion_matrix.png",
+    "caption": "Ablation: Hard + Soft + Features confusion matrix"
+  }
+}
